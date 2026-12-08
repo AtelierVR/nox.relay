@@ -21,6 +21,7 @@ using Nox.Relay.Core.Types.Traveling;
 using Nox.Relay.Core.Types.Stream;
 using UnityEngine.Events;
 using Buffer = Nox.CCK.Utils.Buffer;
+using Nox.Relay.Core.Types.Chat;
 
 namespace Nox.Relay.Core.Rooms {
 	/// <summary>
@@ -134,6 +135,16 @@ namespace Nox.Relay.Core.Rooms {
 		public UnityEvent<EventEvent> OnEvent { get; } = new();
 
 		/// <summary>
+		/// Event invoked when another player posts or changes a chat message in the room.
+		/// </summary>
+		public UnityEvent<ChatEvent> OnChat { get; } = new();
+
+		/// <summary>
+		/// Event invoked when a chat channel of the room changed (list, members, invitation, ...).
+		/// </summary>
+		public UnityEvent<ChatChannelEvent> OnChatChannel { get; } = new();
+
+		/// <summary>
 		/// Event invoked when a properties event is received in the room.
 		/// </summary>
 		public UnityEvent<PropertiesEvent> OnProperties { get; } = new();
@@ -197,6 +208,9 @@ namespace Nox.Relay.Core.Rooms {
 				case PacketType.Event:
 					HandleEvent(state, buffer);
 					break;
+				case PacketType.Chat:
+					HandleChat(state, buffer);
+					break;
 				case PacketType.Properties:
 					HandleProperties(state, buffer);
 					break;
@@ -246,6 +260,35 @@ namespace Nox.Relay.Core.Rooms {
 			}
 
 			OnEvent.Invoke(evt);
+		}
+
+		private void HandleChat(ushort state, Buffer buffer) {
+			// One packet carries both families: the operation byte tells a message from a channel.
+			buffer.Start();
+			var operation = buffer.ReadByte();
+
+			if (operation >= (byte)ChatChannelOp.List) {
+				HandleChatChannel(state, buffer);
+				return;
+			}
+
+			var chat = new ChatEvent { State = state, Connection = Connection, Room = this };
+			if (!chat.FromBuffer(buffer)) {
+				Logger.LogWarning("Failed to parse ChatEvent", tag: Tag);
+				return;
+			}
+
+			OnChat.Invoke(chat);
+		}
+
+		private void HandleChatChannel(ushort state, Buffer buffer) {
+			var channel = new ChatChannelEvent { State = state, Connection = Connection, Room = this };
+			if (!channel.FromBuffer(buffer)) {
+				Logger.LogWarning("Failed to parse ChatChannelEvent", tag: Tag);
+				return;
+			}
+
+			OnChatChannel.Invoke(channel);
 		}
 
 		private void HandleProperties(ushort state, Buffer buffer) {
@@ -457,6 +500,32 @@ namespace Nox.Relay.Core.Rooms {
 			=> (await Emit(
 				request.ToBuffer(),
 				PacketType.Event,
+				Connection.NextState()
+			)).Success;
+
+		/// <summary>
+		/// Posts a chat message in this room: the relay broadcasts it to the other players and does not
+		/// echo it back, so the caller shows its own message.
+		/// </summary>
+		/// <param name="request">Message to post.</param>
+		/// <returns><c>true</c> when the relay accepted the request.</returns>
+		public async UniTask<bool> Chat(ChatRequest request)
+			=> (await Emit(
+				request.ToBuffer(),
+				PacketType.Chat,
+				Connection.NextState()
+			)).Success;
+
+		/// <summary>
+		/// Sends a chat channel operation (list, create, join, leave, delete, invite, request, approve
+		/// or info). Answers and state changes come back on <see cref="OnChatChannel"/>.
+		/// </summary>
+		/// <param name="request">Operation to run.</param>
+		/// <returns><c>true</c> when the relay accepted the request.</returns>
+		public async UniTask<bool> ChatChannel(ChatChannelRequest request)
+			=> (await Emit(
+				request.ToBuffer(),
+				PacketType.Chat,
 				Connection.NextState()
 			)).Success;
 

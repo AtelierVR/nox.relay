@@ -125,6 +125,10 @@ namespace Nox.Relay.Runtime {
 
 			SetupVoiceRouting();
 
+			// The relay owns the chat channels: load the list once the room is entered.
+			ResetChannels();
+			RefreshChannels().Forget();
+
 			if (travel)
 				Room.Traveling(TravelingRequest.Travel()).Forget();
 

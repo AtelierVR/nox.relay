@@ -248,6 +248,8 @@ namespace Nox.Relay.Runtime {
 				Room.OnTransform.RemoveListener(OnTransformHandler);
 				Room.OnProperties.RemoveListener(OnPropertiesHandler);
 				Room.OnEvent.RemoveListener(OnEventHandler);
+				Room.OnChat.RemoveListener(OnChatHandler);
+				Room.OnChatChannel.RemoveListener(OnChatChannelHandler);
 				Room.OnAvatarChanged.RemoveListener(OnAvatarChanged);
 				Room.OnEntity.RemoveListener(OnEntityHandler);
 				Room.OnEntered.RemoveListener(OnPlayerEnteredHandler);

@@ -434,6 +434,8 @@ namespace Nox.Relay.Runtime {
 			room.OnTransform.AddListener(session.OnTransformHandler);
 			room.OnProperties.AddListener(session.OnPropertiesHandler);
 			room.OnEvent.AddListener(session.OnEventHandler);
+			room.OnChat.AddListener(session.OnChatHandler);
+			room.OnChatChannel.AddListener(session.OnChatChannelHandler);
 			room.OnAvatarChanged.AddListener(session.OnAvatarChanged);
 			room.OnEntity.AddListener(session.OnEntityHandler);
 		}

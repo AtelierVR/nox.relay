@@ -146,6 +146,7 @@ namespace Nox.Relay.Core {
 				case PacketType.Stream:
 				case PacketType.Event:
 				case PacketType.Entities:
+				case PacketType.Chat:
 					HandleInstance(state, type, buffer.Clone(HEADER_SIZE, length));
 					break;
 				case PacketType.Disconnect:

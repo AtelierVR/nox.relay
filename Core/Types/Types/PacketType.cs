@@ -37,5 +37,8 @@ namespace Nox.Relay.Core.Types {
 		/// address is set, or another instance of the same relay otherwise.
 		/// </summary>
 		Transfer = 0x17,
+
+		/// <summary>Chat message on a channel, see <see cref="Chat.ChatRequest"/>.</summary>
+		Chat = 0x18,
 	}
 }
