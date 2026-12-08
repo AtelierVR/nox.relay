@@ -44,42 +44,54 @@ namespace Nox.Relay.Core.Connectors {
 			return true;
 		}
 
-		public static async UniTask<(string, string, IPEndPoint)> ParseIPEndPoint(string address, CancellationToken token = default) {
+		/// <summary>
+		/// Splits a relay address into its scheme, its host and its port.
+		/// <para>
+		/// The host is never resolved here: every connector accepts a name (QUIC builds a
+		/// <c>DnsEndPoint</c>, the browser transports let the browser resolve it), and a browser has no DNS
+		/// at all. Only the port of the returned endpoint is consumed, but an address that already is an IP
+		/// keeps it.
+		/// </para>
+		/// </summary>
+		public static UniTask<(string, string, IPEndPoint)> ParseIPEndPoint(string address, CancellationToken token = default) {
 			token.ThrowIfCancellationRequested();
 
-			if (string.IsNullOrWhiteSpace(address))
-				return (null, null, null);
+			if (string.IsNullOrWhiteSpace(address) || !Uri.TryCreate(address, UriKind.Absolute, out var uri))
+				return UniTask.FromResult<(string, string, IPEndPoint)>((null, null, null));
 
-			// A bare "host[:port]" is accepted: the scheme is only used to pick the connector.
-			if (!Uri.TryCreate(address, UriKind.Absolute, out var uri))
-				return (null, null, null);
+			if (Uri.CheckHostName(uri.Host) is UriHostNameType.Unknown)
+				return UniTask.FromResult<(string, string, IPEndPoint)>((null, null, null));
 
-			var uriType = Uri.CheckHostName(uri.Host);
-
-			switch (uriType) {
-				case UriHostNameType.IPv4 or UriHostNameType.IPv6:
-					return (uri.Scheme, uri.Host, new IPEndPoint(IPAddress.Parse(uri.Host), PortOf(uri)));
-				case UriHostNameType.Dns: {
-					var ip = await Dns.GetHostAddressesAsync(uri.Host);
-					token.ThrowIfCancellationRequested();
-					if (ip.Length > 0)
-						return (uri.Scheme, uri.Host, new IPEndPoint(ip[0], PortOf(uri)));
-					break;
-				}
-			}
-
-			return (null, null, null);
+			var ip = IPAddress.TryParse(uri.Host, out var parsed) ? parsed : IPAddress.Any;
+			return UniTask.FromResult<(string, string, IPEndPoint)>((uri.Scheme, uri.Host, new IPEndPoint(ip, PortOf(uri))));
 		}
 
 
-		public static IConnector From(string protocol)
-			=> protocol.ToLower() switch {
-				QuicConnector.PROTOCOL_NAME => new QuicConnector(),
-				#pragma warning disable CS0618 // legacy connectors kept for compile compatibility
-				TcpConnector.PROTOCOL_NAME => new TcpConnector(),
-				UdpConnector.PROTOCOL_NAME  => new UdpConnector(),
-				#pragma warning restore CS0618
-				_ => null
+		/// <summary>
+		/// Builds the connector for a relay address scheme, or <c>null</c> when no transport can run on the
+		/// current platform.
+		/// <para>
+		/// Each transport states its own compatibility (<see cref="IConnector"/> implementations expose it
+		/// as a static <c>IsCompatible</c>), so the same code serves every build: a scheme a page cannot
+		/// open falls through to the last arm, which is WebTransport, the only transport a browser has.
+		/// </para>
+		/// </summary>
+		public static IConnector From(string protocol) {
+			var scheme = protocol?.ToLowerInvariant();
+
+			#pragma warning disable CS0618 // legacy transports still accepted while the relay advertises them
+			return scheme switch {
+				WebTransportConnector.PROTOCOL_NAME when WebTransportConnector.IsCompatible       => new WebTransportConnector(),
+				WebTransportConnector.SHORT_PROTOCOL_NAME when WebTransportConnector.IsCompatible => new WebTransportConnector(),
+#if !UNITY_WEBGL
+				QuicConnector.PROTOCOL_NAME when QuicConnector.IsCompatible                       => new QuicConnector(),
+#endif
+				TcpConnector.PROTOCOL_NAME when TcpConnector.IsCompatible                         => new TcpConnector(),
+				UdpConnector.PROTOCOL_NAME when UdpConnector.IsCompatible                         => new UdpConnector(),
+				_ when WebTransportConnector.IsCompatible                                         => new WebTransportConnector(),
+				_ => null,
 			};
+			#pragma warning restore CS0618
+		}
 	}
 }

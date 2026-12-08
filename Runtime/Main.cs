@@ -9,7 +9,9 @@ using Nox.CCK.Audio;
 using Nox.Sessions;
 using Nox.Users;
 using Nox.Worlds;
+#if !UNITY_WEBGL
 using StirlingLabs.MsQuic.Bindings;
+#endif
 using Nox.Nameplate;
 using Nox.Players;
 using Nox.CCK.Language;
@@ -41,7 +43,9 @@ namespace Nox.Relay.Runtime {
 			LanguageManager.AddPack(_lang);
 
 			// Preload MsQuic native libraries using LibAPI (mod-aware plugin folders, platform detection, ref-counted loading)
+#if !UNITY_WEBGL
 			MsQuic.Init(api.LibAPI.Load, api.LibAPI.GetSymbol);
+#endif
 
 			// Register voice volume channel (protected from removal until dispose)
 			VoiceRegister = new ChannelRegister("voice", new[] { "general" }, api);

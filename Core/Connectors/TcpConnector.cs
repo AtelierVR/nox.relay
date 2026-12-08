@@ -4,6 +4,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using Nox.CCK.Utils;
 using UnityEngine.Events;
 using Buffer = Nox.CCK.Utils.Buffer;
 using Logger = Nox.CCK.Utils.Logger;
@@ -16,6 +17,14 @@ namespace Nox.Relay.Core.Connectors {
 	[Obsolete("The relay server speaks QUIC only. Use QuicConnector instead.")]
 	public class TcpConnector : IConnector {
 		public const string PROTOCOL_NAME = "tcp";
+
+		/// <summary>Platforms this transport can open: a page has no raw socket.</summary>
+		private static readonly Compatibility _platforms = new(exclude: new[] { "webgl" });
+
+		/// <summary>Whether this transport can run on the running platform.</summary>
+		public static bool IsCompatible
+			=> _platforms.Allows(PlatformExtensions.CurrentPlatform);
+
 		private const int DEFAULT_BUFFER_SIZE = 65536; // Augmenté de 8192 à 65536
 		private const int MAX_MESSAGE_SIZE = 65535; // ushort.MaxValue
 		private const int CONNECT_TIMEOUT_MS = 5000;

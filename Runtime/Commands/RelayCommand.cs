@@ -58,8 +58,12 @@ namespace Nox.Relay.Runtime.Commands {
 			var display  = args.Get("display") ?? args.Get("d");
 
 			var endpoint = !address.Contains("://", StringComparison.Ordinal)
-				? $"{QuicConnector.PROTOCOL_NAME}://{address}"
-                : address;
+#if !UNITY_WEBGL
+						? $"{QuicConnector.PROTOCOL_NAME}://{address}"
+#else
+						? $"{WebTransportConnector.PROTOCOL_NAME}://{address}"
+#endif
+						: address;
 
 			var options = new Dictionary<string, object> {
 				["set_current"] = true,

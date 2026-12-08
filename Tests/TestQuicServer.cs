@@ -1,3 +1,4 @@
+#if !UNITY_WEBGL
 using System;
 using System.IO;
 using System.Net;
@@ -224,3 +225,4 @@ namespace Nox.Relay.Tests {
 		}
 	}
 }
+#endif

@@ -1,9 +1,11 @@
-﻿using System;
+﻿#if !UNITY_WEBGL
+using System;
 using System.Collections.Concurrent;
 using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
+using Nox.CCK.Utils;
 using StirlingLabs.MsQuic;
 using StirlingLabs.MsQuic.Bindings;
 using UnityEngine.Events;
@@ -13,6 +15,17 @@ using Logger = Nox.CCK.Utils.Logger;
 namespace Nox.Relay.Core.Connectors {
 	public class QuicConnector : IConnector {
 		public const string PROTOCOL_NAME = "quic";
+
+		/// <summary>Platforms this transport can open: the native QUIC library does not exist in a browser.</summary>
+		private static readonly Compatibility _platforms = new(exclude: new[] { "webgl" });
+
+		/// <summary>
+		/// Whether this transport can run on the running platform. A page has neither raw sockets nor the
+		/// MsQuic bindings, which cannot be linked into a WebGL build either.
+		/// </summary>
+		public static bool IsCompatible
+			=> _platforms.Allows(PlatformExtensions.CurrentPlatform);
+
 		private const string ALPN_TOKEN = "relay";
 		private const int CONNECT_TIMEOUT_MS = 10_000;
 		private const int SHUTDOWN_TIMEOUT_MS = 3_000;
@@ -497,3 +510,4 @@ namespace Nox.Relay.Core.Connectors {
 		}
 	}
 }
+#endif

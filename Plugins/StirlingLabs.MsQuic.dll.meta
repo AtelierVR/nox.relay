@@ -12,15 +12,12 @@ PluginImporter:
   validateReferences: 0
   platformData:
     Android:
-      enabled: 0
-      settings:
-        AndroidLibraryDependee: UnityLibrary
-        AndroidSharedLibraryType: Executable
-        CPU: ARMv7
-    Any:
       enabled: 1
       settings:
-        Exclude Android: 0
+        CPU: AnyCPU
+    Any:
+      enabled: 0
+      settings:
         Exclude Editor: 0
         Exclude Linux64: 0
         Exclude OSXUniversal: 0
@@ -46,10 +43,6 @@ PluginImporter:
         CPU: AnyCPU
     Win64:
       enabled: 1
-      settings:
-        CPU: AnyCPU
-    WindowsStoreApps:
-      enabled: 0
       settings:
         CPU: AnyCPU
   userData: 

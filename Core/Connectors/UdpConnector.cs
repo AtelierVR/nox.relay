@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using Nox.CCK.Utils;
 using UnityEngine.Events;
 using Buffer = Nox.CCK.Utils.Buffer;
 
@@ -14,6 +15,14 @@ namespace Nox.Relay.Core.Connectors {
 	[Obsolete("The relay server speaks QUIC only. Use QuicConnector instead.")]
 	public class UdpConnector : IConnector {
 		public const string PROTOCOL_NAME = "udp";
+
+		/// <summary>Platforms this transport can open: a page has no raw socket.</summary>
+		private static readonly Compatibility _platforms = new(exclude: new[] { "webgl" });
+
+		/// <summary>Whether this transport can run on the running platform.</summary>
+		public static bool IsCompatible
+			=> _platforms.Allows(PlatformExtensions.CurrentPlatform);
+
 
 		private Socket               _socket;
 
@@ -32,7 +41,7 @@ namespace Nox.Relay.Core.Connectors {
 		public UnityEvent<ReceivedPacket> OnReceived { get; } = new();
 
 		public UnityEvent<bool>         OnConnected    { get; } = new();
-		
+
 		public UnityEvent<string> OnDisconnected { get; } = new();
 
 		public ushort Mtu {
@@ -70,7 +79,7 @@ namespace Nox.Relay.Core.Connectors {
 
 			if (!IPAddress.TryParse(address, out var ip)) {
 				var hostEntry = await Dns.GetHostEntryAsync(address);
-				if (hostEntry.AddressList.Length == 0) 
+				if (hostEntry.AddressList.Length == 0)
 					return false;
 				ip = hostEntry.AddressList[0];
 			}
@@ -140,10 +149,10 @@ namespace Nox.Relay.Core.Connectors {
 
 		while (buffer.Remaining >= sizeof(ushort)) {
 			var len = buffer.ReadUShort();
-			
+
 			// Move back to include the length field in the packet
 			buffer.Move(-sizeof(ushort));
-			
+
 			// Check if we have enough data (len includes the 2-byte length field itself)
 			if (buffer.Remaining < len)
 				break;
@@ -220,7 +229,7 @@ namespace Nox.Relay.Core.Connectors {
 			}
 		}
 
-		public UniTask Dispose() 
+		public UniTask Dispose()
 			=> Close();
 	}
 
