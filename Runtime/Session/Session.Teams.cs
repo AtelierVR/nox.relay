@@ -25,6 +25,10 @@ namespace Nox.Relay.Runtime {
 			=> _teams.OnTeamChanged;
 
 		/// <inheritdoc />
+		public UnityEvent<ITeam> OnTeamUpdated
+			=> _teams.OnTeamUpdated;
+
+		/// <inheritdoc />
 		public ITeam[] GetTeams()
 			=> _teams.GetTeams();
 
