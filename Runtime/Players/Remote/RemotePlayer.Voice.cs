@@ -1,12 +1,12 @@
 using Nox.Avatars;
-using Nox.CCK.Audio.Opus;
+using Nox.Relay.Runtime.Voice;
 using Nox.CCK.Events;
 using Nox.Relay.Core.Types.Stream;
 using UnityEngine;
 
 namespace Nox.Relay.Runtime.Players {
 	/// <summary>
-	/// Voice of a remote player: incoming frames are handed to an <see cref="OpusAudioReceiver"/>, which
+	/// Voice of a remote player: incoming frames are handed to an <see cref="VoiceReceiver"/>, which
 	/// buffers them in the sender's order and decodes them on a steady frame cadence, and the decoded
 	/// audio is played by a spatialized <see cref="AudioSource"/>. The playback is exposed as
 	/// <see cref="Player.Audio"/> so the UI can read its <c>Level</c>.
@@ -29,7 +29,7 @@ namespace Nox.Relay.Runtime.Players {
 	/// </remarks>
 	/// <remarks>
 	/// Datagrams are reordered, duplicated and lost in transit: the jitter buffer that copes with that is
-	/// <see cref="OpusAudioReceiver"/> itself (see <c>ReceiveFrame</c> / <c>PopFrame</c>), so any consumer
+	/// <see cref="VoiceReceiver"/> itself (see <c>Receive</c> / <c>PopFrame</c>), so any consumer
 	/// of the pipeline gets the same behaviour. This partial only paces that playout — one slot per frame
 	/// duration of real time, whatever the arrival pattern is — and routes the clip to an output.
 	/// </remarks>
@@ -37,8 +37,8 @@ namespace Nox.Relay.Runtime.Players {
 		/// <summary>RMS level above which the player is flagged as speaking.</summary>
 		private const float SpeakingThreshold = 0.02f;
 
-		/// <summary>Frame duration of the pipeline, matching the sender's <c>OpusConstants</c> default.</summary>
-		private const float FrameSeconds = OpusConstants.DefaultFrameDurationMs / 1000f;
+		/// <summary>Frame duration of the pipeline, matching the sender's <c>VoiceConstants</c> default.</summary>
+		private const float FrameSeconds = VoiceConstants.DefaultFrameDurationMs / 1000f;
 
 		/// <summary>Jitter cushion kept between the read head and the write head, in seconds.</summary>
 		private const float TargetLatencySeconds = 0.06f;
@@ -46,7 +46,7 @@ namespace Nox.Relay.Runtime.Players {
 		/// <summary>Cap on the real time a single update may compensate (never flush a burst at once).</summary>
 		private const int MaxCatchUpFrames = 4;
 
-		private OpusAudioReceiver _voiceReceiver;
+		private VoiceReceiver _voiceReceiver;
 
 		/// <summary>
 		/// Provider of the current output: it owns the object, the source and its placement, and is
@@ -133,7 +133,7 @@ namespace Nox.Relay.Runtime.Players {
 		/// </summary>
 		internal void StartVoice() {
 			if (_voiceReceiver == null) {
-				_voiceReceiver = new OpusAudioReceiver(OpusConstants.SampleRate48k, clipName: $"Voice_{Id}");
+				_voiceReceiver = new VoiceReceiver(VoiceConstants.SampleRate48k, clipName: $"Voice_{Id}");
 				Audio          = _voiceReceiver;
 
 				OnVolume.AddListener(OnVoiceVolumeChanged);
@@ -224,7 +224,11 @@ namespace Nox.Relay.Runtime.Players {
 			_voiceBroadcast = (@event.LevelFlags & StreamLevelFlags.DistanceMode_Mask) == StreamLevelFlags.DistanceMode_Broadcast;
 
 			// Ordering, dedupe and loss handling belong to the receiver: it knows the frame index.
-			_voiceReceiver.ReceiveFrame(@event.FrameIndex, @event.Sample);
+			_voiceReceiver.Receive(new VoicePacket(
+				@event.Sample,
+				@event.FrameIndex,
+				@event.Timestamp
+			));
 		}
 
 		/// <summary>
@@ -274,7 +278,7 @@ namespace Nox.Relay.Runtime.Players {
 		/// <summary>Read position keeping one cushion behind the write head.</summary>
 		private int ReadTargetSamples() {
 			var clip           = _voiceReceiver.Clip;
-			var latencySamples = Mathf.RoundToInt(TargetLatencySeconds * OpusConstants.SampleRate48k);
+			var latencySamples = Mathf.RoundToInt(TargetLatencySeconds * VoiceConstants.SampleRate48k);
 			var target         = (_voiceReceiver.Position - latencySamples) % clip.samples;
 			return (target + clip.samples) % clip.samples;
 		}

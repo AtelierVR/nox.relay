@@ -1,19 +1,16 @@
 using System;
-using Cysharp.Threading.Tasks;
 using Nox.Audio;
 using Nox.Audio.Players;
-using Nox.CCK;
 using Nox.CCK.Audio;
-using Nox.CCK.Audio.Opus;
+using Nox.Relay.Runtime.Voice;
 using Nox.CCK.Mods.Events;
 using Nox.Relay.Core.Types.Stream;
-using UnityEngine;
 using Logger = Nox.CCK.Utils.Logger;
 
 namespace Nox.Relay.Runtime.Players {
 	/// <summary>
 	/// Voice of the local player: owns the microphone capture bound to this player and encodes it with
-	/// an <see cref="OpusAudioSender"/>, emitting one datagram per encoded frame to the room (channel
+	/// an <see cref="VoiceSender"/>, emitting one datagram per encoded frame to the room (channel
 	/// <see cref="ChannelId.Voice"/>).
 	/// </summary>
 	/// <remarks>
@@ -291,9 +288,9 @@ namespace Nox.Relay.Runtime.Players {
 		/// transport adds itself) minus the relay, room and stream framing.
 		/// </summary>
 		private int VoicePayloadBudget
-			=> OpusConfig.ClampPayload(
+			=> VoiceConfig.ClampPayload(
 				VoiceMtu <= 0
-					? OpusConfig.MaxPayload
+					? VoiceConfig.MaxPayload
 					: VoiceMtu - StreamRequest.FramingOverhead()
 			);
 
@@ -302,11 +299,9 @@ namespace Nox.Relay.Runtime.Players {
 			if (_pipeline.Sender != null || Audio?.Clip == null)
 				return;
 
-			var settings = OpusAudioSender.Settings.FromBudget(VoicePayloadBudget);
+			var settings = VoiceSender.Settings.FromBudget(VoicePayloadBudget);
 
-			_pipeline.Index = 0;
-			_pipeline.StartedAt = Time.time;
-			_pipeline.Sender = new OpusAudioSender(Audio, SendVoicePacket, settings);
+			_pipeline.Sender = new VoiceSender(Audio, SendVoicePacket, settings);
 
 			Logger.LogDebug(
 				$"Voice emitter: {settings.Bitrate / 1000} kbps, {settings.FrameDurationMs} ms frames, "
@@ -367,7 +362,7 @@ namespace Nox.Relay.Runtime.Players {
 
 		// ── Emission ──────────────────────────────────────────────────────────
 
-		private void SendVoicePacket(byte[] packet) {
+		private void SendVoicePacket(VoicePacket packet) {
 			var room = Context.Context.Room;
 			if (room == null)
 				return;
@@ -378,13 +373,7 @@ namespace Nox.Relay.Runtime.Players {
 				_ => StreamLevelFlags.Normal
 			};
 
-			room.Stream(StreamRequest.MakeSample(
-					flags,
-					packet,
-					_pipeline.Index++,
-					Time.time - _pipeline.StartedAt
-				))
-				.Forget();
+			room.TryStream(StreamRequest.MakeSample(flags, packet.Payload, packet.FrameIndex, packet.Timestamp));
 		}
 
 		private struct VoiceModeState {
@@ -396,9 +385,7 @@ namespace Nox.Relay.Runtime.Players {
 		}
 
 		private struct VoicePipeline {
-			public OpusAudioSender Sender;
-			public int Index;
-			public float StartedAt;
+			public VoiceSender Sender;
 		}
 	}
 }
