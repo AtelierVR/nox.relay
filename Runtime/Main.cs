@@ -15,6 +15,7 @@ using StirlingLabs.MsQuic.Bindings;
 using Nox.Nameplate;
 using Nox.Players;
 using Nox.CCK.Language;
+using Nox.Flux;
 using Nox.Relay.Runtime.Commands;
 using Nox.Scripting;
 
@@ -49,6 +50,8 @@ namespace Nox.Relay.Runtime {
 
 			// Register voice volume channel (protected from removal until dispose)
 			VoiceRegister = new ChannelRegister("voice", new[] { "general" }, api);
+
+			FluxAudio.Attach(api.LibAPI);
 
 			_events = new[] {
 				api.EventAPI.Subscribe("controller_changed", OnControllerChanged),
@@ -86,6 +89,8 @@ namespace Nox.Relay.Runtime {
 		public void OnDisposeMain() {
 			VoiceRegister?.Dispose();
 			VoiceRegister = null;
+
+			FluxAudio.Detach();
 			_commands?.Dispose();
 			_commands = null;
 			SessionAPI.Unregister(this);
