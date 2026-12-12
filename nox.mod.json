@@ -24,6 +24,11 @@
   ],
   "relations": [
     {
+      "id": "flux",
+      "type": "depends",
+      "register": "git+https://github.com/AtelierVR/nox.flux.git"
+    },
+    {
       "id": "entity",
       "type": "depends",
       "register": "git+https://github.com/AtelierVR/nox.entities.git"

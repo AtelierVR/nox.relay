@@ -1,4 +1,4 @@
-﻿{
+{
     "name": "Nox.Relay.Runtime",
     "rootNamespace": "",
     "references": [
@@ -8,6 +8,8 @@
         "Nox.Worlds",
         "Nox.CCK.Sessions",
         "Nox.CCK",
+        "Nox.Flux",
+        "Nox.Flux.Audio",
         "Nox.Entities",
         "Nox.CCK.Entities",
         "Nox.CCK.Worlds",
@@ -37,8 +39,7 @@
         "Nox.CCK.Network",
         "Nox.Interactions",
         "Nox.CCK.Interactions.Network",
-        "Nox.CCK.Worlds.Entities"
-    ],
+        "Nox.CCK.Worlds.Entities"],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,
