@@ -14,5 +14,5 @@ namespace StirlingLabs.MsQuic.Bindings {
 
         public static SystemOSPlatform Windows => SystemOSPlatform.Windows;
     }
-    #endif
 }
+#endif
