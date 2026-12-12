@@ -574,6 +574,19 @@ namespace Nox.Relay.Core.Rooms {
 			)).Success;
 
 		/// <summary>
+		/// Sends a stream sample without creating a task: one <see cref="UniTask"/> per audio packet would
+		/// queue a pending send for every frame the microphone produces. False when the transport has no
+		/// synchronous datagram channel, which a voice stream simply drops.
+		/// </summary>
+		public bool TryStream(StreamRequest request)
+			=> request != null
+				&& Connection.TryEmit(
+					request.ToBuffer(),
+					PacketType.Stream,
+					Connection.NextState()
+				);
+
+		/// <summary>
 		/// Sends an entity operation (create / update / remove) to the room.
 		/// </summary>
 		/// <param name="request"></param>

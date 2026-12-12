@@ -69,6 +69,16 @@ namespace Nox.Relay.Core.Connectors {
 		UniTask<bool> Send(Buffer buffer, SendType type = SendType.Auto);
 
 		/// <summary>
+		/// Sends a datagram without creating a task, for the streams that emit every frame (voice, transforms):
+		/// one <see cref="UniTask"/> per packet would fill the player loop with pending sends that never complete.
+		/// Only the transports with a synchronous datagram channel answer true; the others refuse the packet and
+		/// the caller drops it, which a lossy stream expects.
+		/// </summary>
+		/// <param name="buffer">The framed packet buffer to send.</param>
+		/// <param name="type">The channel to use; only <see cref="SendType.Datagram"/> is served.</param>
+		bool TrySend(Buffer buffer, SendType type = SendType.Datagram);
+
+		/// <summary>
 		/// Event triggered when the connector is connected.
 		/// Is true if the connection was successful, false otherwise.
 		/// </summary>

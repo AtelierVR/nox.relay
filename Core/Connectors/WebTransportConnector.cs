@@ -150,6 +150,25 @@ namespace Nox.Relay.Core.Connectors {
 			}
 		}
 
+		/// <inheritdoc/>
+		public bool TrySend(Buffer buffer, SendType type = SendType.Datagram) {
+			if (type != SendType.Datagram || !IsConnected || buffer == null || buffer.Length == 0)
+				return false;
+
+			var data = buffer.ToArray();
+
+			try {
+				return Native.SendDatagram(_id, data, data.Length) != 0;
+			} catch (Exception e) {
+				Logger.LogError(
+					new Exception("Failed to send a datagram over WebTransport", e),
+					tag: nameof(WebTransportConnector)
+				);
+
+				return false;
+			}
+		}
+
 		public async UniTask Close() {
 			if (!IsConnected)
 				return;

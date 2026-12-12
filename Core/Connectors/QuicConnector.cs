@@ -400,6 +400,23 @@ namespace Nox.Relay.Core.Connectors {
 			}
 		}
 
+		/// <inheritdoc/>
+		public bool TrySend(Buffer buffer, SendType type = SendType.Datagram) {
+			if (type != SendType.Datagram || buffer == null || buffer.Length == 0)
+				return false;
+
+			if (!PlayerLoopHelper.IsMainThread || _connection == null || !_isConnected)
+				return false;
+
+			try {
+				_connection.SendDatagram(buffer.ToArray());
+
+				return true;
+			} catch (Exception) {
+				return false;
+			}
+		}
+
 		// ── Close / Dispose ──────────────────────────────────────────────────
 
 		public async UniTask Close() {

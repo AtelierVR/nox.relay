@@ -79,6 +79,9 @@ namespace Nox.Relay.Core {
 		private ushort _nextState = ushort.MinValue;
 		private CancellationTokenSource _keepAliveCts;
 
+		/// <summary>Framing buffer of <see cref="TryEmit"/>, reused so a frame-rate stream allocates none.</summary>
+		private readonly Buffer _emit = new();
+
 		/// <summary>
 		/// Invoked when a buffer is received from the connector.
 		/// </summary>
@@ -387,6 +390,36 @@ namespace Nox.Relay.Core {
 				await Connector.Send(buffer, send),
 				state
 			);
+		}
+
+		/// <summary>
+		/// Sends a datagram without creating a task, for the streams that emit every frame (voice,
+		/// transforms). Returns false when the transport has no synchronous channel or refuses the packet:
+		/// those streams are lossy, so the caller drops it instead of filling the player loop with pending
+		/// sends that never complete.
+		/// </summary>
+		/// <param name="data">Payload to send, without the relay framing.</param>
+		/// <param name="type">Packet type written in the header.</param>
+		/// <param name="state">Connection state, or <see cref="BROADCAST"/> to take the next one.</param>
+		public bool TryEmit(
+			Buffer      data,
+			PacketType type,
+			ushort      state = BROADCAST
+		) {
+			if (data == null || data.Length == 0 || !Connector.IsConnected)
+				return false;
+
+			state = state == BROADCAST
+				? NextState()
+				: state;
+
+			_emit.Clear();
+			_emit.Write((ushort)(data.Length + HEADER_SIZE));
+			_emit.Write(state);
+			_emit.Write(type);
+			_emit.Write(data);
+
+			return Connector.TrySend(_emit);
 		}
 
 		public struct ValidateInput<T> where T : ContentResponse, new() {

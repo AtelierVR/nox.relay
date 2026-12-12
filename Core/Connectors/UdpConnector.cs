@@ -231,6 +231,18 @@ namespace Nox.Relay.Core.Connectors {
 
 		public UniTask Dispose()
 			=> Close();
+
+		/// <inheritdoc/>
+		public bool TrySend(Buffer buffer, SendType type = SendType.Datagram) {
+			if (!IsConnected || buffer == null || buffer.Length == 0)
+				return false;
+
+			try {
+				return _socket.Send(buffer.Data, 0, buffer.Length, SocketFlags.None) > 0;
+			} catch (Exception) {
+				return false;
+			}
+		}
 	}
 
 }

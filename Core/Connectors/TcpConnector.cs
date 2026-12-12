@@ -193,6 +193,11 @@ namespace Nox.Relay.Core.Connectors {
 			}
 		}
 
+		/// <inheritdoc/>
+		/// <remarks>TCP has a single stream and no datagram channel: frame-rate callers get nothing.</remarks>
+		public bool TrySend(Buffer buffer, SendType type = SendType.Datagram)
+			=> false;
+
 		private async UniTaskVoid ReceiveLoopAsync(CancellationToken cancellationToken) {
 			try {
 				while (!cancellationToken.IsCancellationRequested && IsConnected) {
