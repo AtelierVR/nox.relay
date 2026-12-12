@@ -12,8 +12,7 @@
     "Nox.Avatars",
     "Nox.CCK.Avatars",
     "Nox.CCK.Assets",
-    "StirlingLabs.MsQuic.Bindings"
-  ],
+    "StirlingLabs.MsQuic.Bindings"],
   "includePlatforms": [],
   "excludePlatforms": [],
   "allowUnsafeCode": true,
