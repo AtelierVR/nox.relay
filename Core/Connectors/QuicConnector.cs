@@ -235,9 +235,8 @@ namespace Nox.Relay.Core.Connectors {
 			// Un récepteur par flux, avec son propre buffer de réassemblage. Classe explicite
 			// plutôt qu'une closure : les closures qui capturent des variables ne sont pas
 			// garanties AOT-compilables dans les chemins natifs de MsQuic (IL2CPP).
-			var receiver = new StreamReceiver(OnReceived, _openStreams);
-			stream.DataReceived     += receiver.OnDataReceived;
-			stream.ShutdownComplete += receiver.OnShutdownComplete;
+			var receiver = new StreamReceiver(OnReceived);
+			stream.DataReceived += receiver.OnDataReceived;
 		}
 
 		/// <summary>
@@ -258,15 +257,13 @@ namespace Nox.Relay.Core.Connectors {
 			private const int InitialCapacity = 8 * 1024;
 
 			private readonly UnityEvent<ReceivedPacket> _onReceived;
-			private readonly ConcurrentBag<QuicStream> _openStreams;
 
 			private byte[] _buffer = new byte[InitialCapacity];
 			private int    _length;
 			private bool   _desynced;
 
-			public StreamReceiver(UnityEvent<ReceivedPacket> onReceived, ConcurrentBag<QuicStream> openStreams) {
-				_onReceived  = onReceived;
-				_openStreams = openStreams;
+			public StreamReceiver(UnityEvent<ReceivedPacket> onReceived) {
+				_onReceived = onReceived;
 			}
 
 			public void OnDataReceived(QuicStream stream) {
@@ -348,18 +345,6 @@ namespace Nox.Relay.Core.Connectors {
 
 				var packet = ReceivedPacket.Now(buff);
 				UniTask.Post(() => _onReceived?.Invoke(packet));
-			}
-
-			public void OnShutdownComplete(QuicPeerConnection sender, bool connectionShutdown, bool appCloseInProgress) {
-				// When the relay closes its send side the stream reaches SHUTDOWN_COMPLETE.
-				// Close the stream here so the native handle is returned to MsQuic
-				// before the registration is torn down (prevents the MsQuicClose crash).
-				// (sender porte le flux : l'évènement est déclaré sur la base QuicPeerConnection.)
-				if (!connectionShutdown) // still alive when conn is being shut down — conn.Dispose handles it
-					try { sender.Dispose(); } catch {
-						// ignored
-					}
-				_openStreams.TryTake(out _); // keep the bag small
 			}
 		}
 
