@@ -16,7 +16,7 @@ namespace Nox.Relay.Runtime.Players {
 		public UnattachedVoiceProvider(RemotePlayer player) {
 			_player              = player;
 			_holder              = new GameObject($"Voice_{player.Id}").transform;
-			_source              = _holder.gameObject.AddComponent<AudioSource>();
+			_source              = _holder.gameObject.GetOrAddComponent<AudioSource>();
 			_source.loop         = true;
 			_source.playOnAwake  = false;
 			_source.spatialBlend = 0f;

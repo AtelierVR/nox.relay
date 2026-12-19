@@ -120,6 +120,11 @@ namespace Nox.Relay.Runtime {
 				.GetMod("audio")
 				?.GetInstance<IAudioAPI>();
 
+		internal static IAudioProcessorAPI AudioProcessorAPI
+			=> CoreAPI?.ModAPI?
+				.GetMod("audio")
+				?.GetInstance<IAudioProcessorAPI>();
+
 		internal static ISessionAPI SessionAPI
 			=> CoreAPI.ModAPI
 				.GetMod("sessions")

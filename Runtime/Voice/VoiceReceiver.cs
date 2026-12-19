@@ -108,7 +108,6 @@ namespace Nox.Relay.Runtime.Voice {
 		private int _concealed;
 		private int _slotsSincePacket;
 		private bool _disposed;
-
 		public VoiceReceiver(int sampleRate, Settings settings = null, string clipName = "VoiceReceiver") {
 			_settings = settings ?? new Settings();
 
@@ -282,6 +281,7 @@ namespace Nox.Relay.Runtime.Voice {
 				_writeBuffer = new float[sampleCount];
 
 			Array.Copy(_frameBuffer, _writeBuffer, sampleCount);
+			Main.AudioProcessorAPI?.Publish(Clip, _writeBuffer, _channels);
 			Clip.SetData(_writeBuffer, _writePosition);
 
 			_frameLevels[_writePosition / _frameSize % _frameLevels.Length] = ComputeLevel(sampleCount);

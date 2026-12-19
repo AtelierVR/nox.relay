@@ -3,6 +3,7 @@ using Nox.Relay.Runtime.Voice;
 using Nox.CCK.Events;
 using Nox.Relay.Core.Types.Stream;
 using UnityEngine;
+using Nox.CCK.Utils;
 
 namespace Nox.Relay.Runtime.Players {
 	/// <summary>
@@ -61,7 +62,8 @@ namespace Nox.Relay.Runtime.Players {
 		private bool _voiceBroadcast;
 
 		private float _playoutAccumulator;
-		private bool _playing;
+		private bool  _playing;
+		private long  _lastTick;
 
 		/// <summary>True once the jitter cushion has been buffered (playback may start or resume).</summary>
 		private bool _primed;
@@ -188,6 +190,12 @@ namespace Nox.Relay.Runtime.Players {
 		internal void TickVoice() {
 			if (_voiceReceiver == null)
 				return;
+
+			if (AudioFreezeGuard.CheckStall(ref _lastTick) && _playing) {
+				var source = _provider?.Source;
+				if (source && source.isPlaying)
+					source.timeSamples = ReadTargetSamples();
+			}
 
 			_playoutAccumulator += Time.unscaledDeltaTime;
 
